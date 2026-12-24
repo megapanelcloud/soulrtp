@@ -81,14 +81,17 @@ fn answer(core: &Core, request: &Request, (key, args): Refusal) {
     }
 }
 
-/// Seconds a player has to wait, as the cooldown or the usage limit says.
+/// Refuses a player who still has to wait, as the cooldown or the pause says.
 pub fn waiting(core: &Core, player: Uuid, world: &str) -> std::result::Result<(), Refusal> {
     let settings = core.settings();
     let scope = |per_world| if per_world { world } else { EVERYWHERE };
     let usage = |scope| -> Usage { lock(&core.records).get(player.to_u128(), scope) };
     let time = now();
     if !has(player, "soulrtp.bypass.cooldown") {
-        let left = usage(scope(settings.cooldown.per_world)).cooldown_left(time);
+        let pause = lock(&core.pauses).left(player.to_u128(), time);
+        let left = usage(scope(settings.cooldown.per_world))
+            .cooldown_left(time)
+            .max(pause);
         if left > 0 {
             return Err(refuse("error.cooldown", &[&time::duration(left)]));
         }
@@ -245,7 +248,9 @@ pub fn start(core: &Arc<Core>, ctx: &Ctx<'_>, request: Request) -> Result<()> {
     {
         let mut sessions = lock(&core.sessions);
         let plan = agreed(core, &request, &target, costs);
-        sessions.insert(player.to_u128(), Session::new(ticket, plan, warmup));
+        let mut session = Session::new(ticket, plan, warmup);
+        session.keep = (task.keep && task.biomes.is_empty()).then(|| task.key.clone());
+        sessions.insert(player.to_u128(), session);
         session::count(core, &sessions);
     }
     // Titles and the action bar count down; without both, chat says to wait.

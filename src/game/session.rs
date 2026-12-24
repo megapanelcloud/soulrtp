@@ -1,5 +1,4 @@
-//! One player's running teleport: the warmup, the wait for a place, and calling it off. All of
-//! it runs on the player's owner.
+//! One player's running teleport: the warmup, the wait for a place, and calling it off.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -8,8 +7,10 @@ use std::sync::atomic::Ordering;
 use soulshale_plugin::{Ctx, Owner, Result, Uuid, World, scheduler};
 
 use super::arrive;
-use crate::core::{Core, lock};
+use super::plan::has;
+use crate::core::{Core, lock, now};
 use crate::feedback;
+use crate::logic::prepared::Key;
 use crate::messages::tell;
 
 /// The session is looked at this often, in ticks.
@@ -51,6 +52,10 @@ pub struct Session {
     pub ticket: u64,
     pub plan: Plan,
     pub spot: Option<Spot>,
+    /// Where a place found is kept for the next player when this one does not go there.
+    pub keep: Option<Key>,
+    /// The player was asked to stand still: moving and damage call the teleport off.
+    pub still: bool,
     /// The search found nothing.
     pub failed: bool,
     /// Waiting for a free search slot.
@@ -70,6 +75,8 @@ impl Session {
             ticket,
             plan,
             spot: None,
+            keep: None,
+            still: warmup > 0,
             failed: false,
             queued: false,
             warmup,
@@ -80,12 +87,16 @@ impl Session {
     }
 }
 
-/// Keeps the count of players in their warmup right.
+/// Keeps the count of players who have to stand still right.
 pub fn count(core: &Core, sessions: &HashMap<u128, Session>) {
-    let warming = sessions.values().filter(|s| s.warmup > 0).count();
-    core.warming.store(warming, Ordering::Relaxed);
+    let still = sessions
+        .values()
+        .filter(|s| s.still && !s.departing)
+        .count();
+    core.still.store(still, Ordering::Relaxed);
 }
 
+/// Ends the session of a teleport that happened.
 pub fn end(core: &Core, player: Uuid) -> Option<Session> {
     let mut sessions = lock(&core.sessions);
     let session = sessions.remove(&player.to_u128());
@@ -93,18 +104,31 @@ pub fn end(core: &Core, player: Uuid) -> Option<Session> {
     session
 }
 
-/// Calls off a warmup, telling why; `key` names the reason.
+/// Ends a session without a teleport: the player waits a moment before asking again, and a
+/// place already found is kept for the next one.
+pub fn abandon(core: &Core, player: Uuid) {
+    let Some(session) = end(core, player) else {
+        return;
+    };
+    let settings = core.settings();
+    let wait = settings.cooldown.after_failure;
+    if !has(player, "soulrtp.bypass.cooldown") {
+        lock(&core.pauses).start(player.to_u128(), now(), wait);
+    }
+    if let (Some(key), Some(spot)) = (session.keep, session.spot) {
+        lock(&core.prepared).put(&key, (spot.x, spot.z), settings.search.prepared);
+    }
+}
+
+/// Calls off a teleport the player has to stand still for, telling why; `key` names the reason.
 pub fn call_off(core: &Core, player: Uuid, key: &str) {
-    let mut sessions = lock(&core.sessions);
-    let warming = sessions
+    let still = lock(&core.sessions)
         .get(&player.to_u128())
-        .is_some_and(|s| s.warmup > 0);
-    if !warming {
+        .is_some_and(|s| s.still && !s.departing);
+    if !still {
         return;
     }
-    sessions.remove(&player.to_u128());
-    count(core, &sessions);
-    drop(sessions);
+    abandon(core, player);
     feedback::cancelled(core, player, key);
     // The title already says why.
     if !core.settings().effects.titles {
@@ -123,7 +147,11 @@ enum Next {
     /// Show the countdown of this many seconds.
     Count(u64),
     Turn(u64),
-    Search(u64, bool),
+    Search {
+        frame: u64,
+        queued: bool,
+        still: bool,
+    },
     Wait,
     Fail,
     Depart(Box<Plan>, Spot),
@@ -146,13 +174,13 @@ fn advance(core: &Core, player: Uuid, ticket: u64, here: [i64; 3]) -> Option<Nex
     }
     let age = session.age;
     session.age += STEP;
+    let moved = *session.stood.get_or_insert(here) != here;
+    if moved && session.still && settings.teleport.cancel_on_move {
+        drop(sessions);
+        call_off(core, player, "error.moved");
+        return None;
+    }
     let next = if session.warmup > 0 {
-        let moved = *session.stood.get_or_insert(here) != here;
-        if moved && settings.teleport.cancel_on_move {
-            drop(sessions);
-            call_off(core, player, "error.moved");
-            return None;
-        }
         let left = session.warmup;
         session.warmup = left.saturating_sub(STEP);
         if left.is_multiple_of(20) {
@@ -166,7 +194,11 @@ fn advance(core: &Core, player: Uuid, ticket: u64, here: [i64; 3]) -> Option<Nex
     } else if session.failed || age > PATIENCE {
         Next::Fail
     } else if age.is_multiple_of(8) {
-        Next::Search(age / 8, session.queued)
+        Next::Search {
+            frame: age / 8,
+            queued: session.queued,
+            still: session.still,
+        }
     } else {
         Next::Wait
     };
@@ -182,15 +214,23 @@ fn step(core: &Arc<Core>, ctx: &Ctx<'_>, player: Uuid, ticket: u64) -> Result<()
     match next {
         Next::Count(seconds) => feedback::countdown(core, player, seconds),
         Next::Turn(turn) => feedback::turning(core, player, turn),
-        Next::Search(frame, queued) => feedback::searching(core, player, frame, queued),
+        Next::Search {
+            frame,
+            queued,
+            still,
+        } => feedback::searching(core, player, frame, queued, still),
         Next::Wait => {}
         Next::Fail => {
-            if let Some(session) = end(core, player) {
-                arrive::report_failure(core, player, &session.plan);
+            let plan = lock(&core.sessions)
+                .get(&player.to_u128())
+                .map(|s| s.plan.clone());
+            abandon(core, player);
+            if let Some(plan) = plan {
+                arrive::report_failure(core, player, &plan);
             }
             return Ok(());
         }
-        Next::Depart(plan, spot) => return arrive::depart(core, ctx, player, *plan, spot),
+        Next::Depart(plan, spot) => return arrive::depart(core, ctx, player, ticket, *plan, spot),
     }
     watch(Arc::clone(core), player, ticket, STEP)
 }

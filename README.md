@@ -19,13 +19,14 @@ SoulRTP is a native rebuild of [BetterRTP](https://github.com/RonanPlugins/Bette
   never over the void of the End.
 - **World menu** (`/rtp world`): what each world costs, how far it goes and when you may go again.
 - **Clear feedback:** countdown, arrival title, sounds and particles; moving or damage calls the
-  teleport off.
+  teleport off until the player is sent, also while the place is still searched.
 - **Gentle on the server:** chunks are loaded in the background, the number of searches at once is
-  limited, and places are prepared ahead of time.
+  limited, a called off teleport has a short pause, and places are prepared ahead of time for the
+  regions in use.
 - Per world: center, minimum and maximum distance, square, circle or rectangle, heights, world
   border, biomes, price and cooldown. Groups, named locations and world redirects.
-- Cooldown, usage limit, price through the server's economy (refunded if a teleport fails),
-  `[RTP]` signs, first-join and respawn teleport, placeholders.
+- Cooldown, usage limit, price through the server's economy (refunded if a teleport does not
+  happen), `[RTP]` signs, first-join and respawn teleport, placeholders.
 - English and German.
 
 | World menu | Countdown |
@@ -58,7 +59,7 @@ Aliases of `/rtp`: `/wild`, `/randomtp`, `/wildtp`, `/betterrtp`.
 |---|---|---|---|
 | `/rtp` | Teleport to a random place in your world | `soulrtp.use` | everyone |
 | `/rtp world` or `/rtp menu` | Choose a world from the menu | `soulrtp.world` | everyone |
-| `/rtp world <world> [biomes]` | Teleport into another world | `soulrtp.world`, `soulrtp.world.<world>` | everyone |
+| `/rtp world <world> [biomes]` | Teleport into another [open world](#worlds) | `soulrtp.world`, `soulrtp.world.<world>` | everyone |
 | `/rtp biome <biomes>` | Land in one of these biomes | `soulrtp.biome` | op |
 | `/rtp location <name>` | Land in a named region | `soulrtp.location` | everyone |
 | `/rtp player <player> [world] [options]` | Send someone else | `soulrtp.player` | op |
@@ -67,7 +68,7 @@ Aliases of `/rtp`: `/wild`, `/randomtp`, `/wildtp`, `/betterrtp`.
 | `/rtp reload` | Read the configuration again | `soulrtp.reload` | op |
 | `/rtp help` | Clickable list of the commands | `soulrtp.use` | everyone |
 
-Options of `/rtp player` (need `soulrtp.player.override`): `rad=<blocks>`, `minrad=<blocks>`,
+Options of `/rtp player` (each needs `soulrtp.player.override`): `rad=<blocks>`, `minrad=<blocks>`,
 `center=<x>,<z>`, `shape=circle|square`, and the flags `nodelay`, `nocooldown`,
 `ignorecooldown`, `nolimit`, `ignorelimit`, `ignoremoney`, `ignorehunger`.
 
@@ -75,7 +76,7 @@ Further permissions:
 
 | Permission | Effect | Default |
 |---|---|---|
-| `soulrtp.world.*` | Every world. Revoke it and grant `soulrtp.world.<world>` to restrict | everyone |
+| `soulrtp.world.*` | Every [open world](#worlds). Revoke it and grant `soulrtp.world.<world>` to restrict | everyone |
 | `soulrtp.location.*` | Every location, when locations need permission | op |
 | `soulrtp.sign` | Create `[RTP]` signs | op |
 | `soulrtp.bypass.cooldown`, `.limit`, `.delay`, `.economy`, `.hunger` | Skip the rule | op |
@@ -86,6 +87,29 @@ Further permissions:
 The defaults work out of the box: a square of 100 to 3000 blocks around 0, 0 (1000 to 3000 in the
 End), five seconds of warmup, ten minutes of cooldown, no price.
 All keys: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+### Worlds
+
+Only the default overworld, Nether and End are open. To open a further world, add its name:
+
+```toml
+[world-filter]
+whitelist = true
+worlds = ["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end", "farm"]
+```
+
+> [!WARNING]
+> With `whitelist = false`, every loaded world that is not listed is open, and by default every
+> player may use it: also creative, minigame or staff worlds. Configurations written by version
+> 0.1.0 have this setting; an update does not change it.
+
+### Money
+
+The price is taken when the player is sent. If the teleport does not happen, because it fails,
+the player leaves or dies, or the server stops, it is paid back. A hard crash of the server or a
+killed process in the moment between payment and arrival can lose it.
+At shutdown the refund needs the economy plugin to still run: SoulBasics is stopped after SoulRTP,
+for another economy plugin that order is not set.
 
 ## Teleport signs
 

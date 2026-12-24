@@ -7,7 +7,7 @@ use soulshale_plugin::{
 use super::{Node, argument, literal, online_names, player_of};
 use crate::SoulRtp;
 use crate::core::{Core, lock};
-use crate::game::{arrive, plan, refill, worlds};
+use crate::game::{arrive, plan, worlds};
 use crate::logic::area::Search;
 use crate::logic::region::Shape;
 use crate::logic::time;
@@ -195,7 +195,6 @@ fn reload(this: &SoulRtp, _: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
     match storage::read_config() {
         Ok(settings) => {
             this.core.set_settings(settings);
-            refill::want_all(&this.core, 1)?;
             tell(&this.core, sender, "admin.reloaded", &[]);
             Ok(1)
         }

@@ -47,6 +47,15 @@ pub fn biomes<'a>(all: &[String], wanted: &'a [String]) -> (Vec<String>, Vec<&'a
     (found, unknown)
 }
 
+/// A player's UUID as console commands take it. A name may not be used there: on an offline-mode
+/// server `@a` is a valid one.
+pub fn uuid(player: u128) -> String {
+    let hex = format!("{player:032x}");
+    let part = |range| hex.get(range).unwrap_or_default();
+    let [a, b, c, d, e] = [0..8, 8..12, 12..16, 16..20, 20..32].map(part);
+    format!("{a}-{b}-{c}-{d}-{e}")
+}
+
 /// `my_farm` as `My farm`, for menus.
 pub fn pretty(name: &str) -> String {
     let spaced = name.replace(['_', '-'], " ");
@@ -59,6 +68,12 @@ pub fn pretty(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uuids_are_written_with_hyphens() {
+        let id = 0x0001_2233_4455_6677_8899_aabb_ccdd_eeff;
+        assert_eq!(uuid(id), "00012233-4455-6677-8899-aabbccddeeff");
+    }
 
     #[test]
     fn worlds_have_their_bukkit_names() {

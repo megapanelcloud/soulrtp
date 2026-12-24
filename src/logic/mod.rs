@@ -2,7 +2,9 @@
 
 pub mod area;
 pub mod names;
+pub mod open;
 pub mod options;
+pub mod pause;
 pub mod prepared;
 pub mod random;
 pub mod records;

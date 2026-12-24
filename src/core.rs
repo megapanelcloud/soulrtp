@@ -2,7 +2,7 @@
 //!
 //! No lock here is held while the server is called.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -10,8 +10,11 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use soulshale_plugin::{BlockState, Uuid, scheduler};
 
 use crate::config::Settings;
+use crate::game::arrive::Journey;
 use crate::game::search::Job;
 use crate::game::session::Session;
+use crate::logic::open::Open;
+use crate::logic::pause::Pauses;
 use crate::logic::prepared::Prepared;
 use crate::logic::random::Random;
 use crate::logic::records::Records;
@@ -27,8 +30,13 @@ pub struct Core {
     /// A write of the records is already on its way.
     saving: AtomicBool,
     pub sessions: Mutex<HashMap<u128, Session>>,
-    /// How many sessions wait out their warmup: lets the damage handler return early.
-    pub warming: AtomicUsize,
+    /// How many sessions want their player to stand still: lets the damage handler return early.
+    pub still: AtomicUsize,
+    /// Teleports that are paid for and asked for, and have not arrived yet.
+    pub journeys: Mutex<Open<Journey>>,
+    pub pauses: Mutex<Pauses>,
+    /// Players whose respawn is the way back from the End.
+    pub returning: Mutex<HashSet<u128>>,
     pub slots: Mutex<Slots<Job>>,
     pub prepared: Mutex<Prepared>,
     /// Until when a player takes no damage after arriving.

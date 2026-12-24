@@ -74,6 +74,7 @@ table!(Teleport {
 
 table!(Cooldown {
     per_world: bool = false,
+    after_failure: u64 = 10,
 });
 
 table!(LimitSettings {
@@ -120,8 +121,11 @@ table!(MenuSettings {
 });
 
 table!(WorldFilter {
-    whitelist: bool = false,
-    worlds: Vec<String> = Vec::new(),
+    whitelist: bool = true,
+    // By dimension, so that the default worlds count under any level name.
+    worlds: Vec<String> = ["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"]
+        .map(str::to_owned)
+        .to_vec(),
 });
 
 table!(LocationSettings {
@@ -205,6 +209,9 @@ impl Settings {
         if !(1..=32).contains(&search.concurrent) || search.prepared > 16 {
             return Err("search: concurrent is 1 to 32, prepared 0 to 16".to_owned());
         }
+        if self.cooldown.after_failure > 3600 {
+            return Err("cooldown: after-failure is at most 3600".to_owned());
+        }
         if self.teleport.warmup > 600 || !(0..=20).contains(&self.teleport.hunger) {
             return Err("teleport: warmup is at most 600, hunger 0 to 20".to_owned());
         }
@@ -269,6 +276,7 @@ mod tests {
         assert_eq!(shipped.style, built_in.style);
         assert_eq!(shipped.first_join, built_in.first_join);
         assert_eq!(shipped.signs, built_in.signs);
+        assert_eq!(shipped.world_filter, built_in.world_filter);
         assert_eq!(shipped.menu.icons.len(), 3);
         assert_eq!(shipped.worlds.len(), 1);
     }

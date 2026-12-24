@@ -29,6 +29,9 @@ respect-protection = true
 
 [cooldown]
 per-world = false
+# Seconds to wait after a teleport was called off or did not happen (0: none). It keeps players
+# from making the server generate new chunks again and again.
+after-failure = 10
 
 [limit]
 # Teleports per window for one player (0: no limit).
@@ -81,9 +84,11 @@ world_nether = "minecraft:netherrack"
 world_the_end = "minecraft:end_stone"
 
 [world-filter]
-# false: the listed worlds are off; true: only the listed worlds are on.
-whitelist = false
-worlds = []
+# true: only the listed worlds are on; false: every world except the listed ones.
+# Careful: with false, players can teleport into every loaded world, also creative, minigame or
+# staff worlds. Add further worlds here by their name, for example "farm".
+whitelist = true
+worlds = ["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"]
 
 # What counts in every world, unless a table below says otherwise.
 [defaults]

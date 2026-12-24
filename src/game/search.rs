@@ -218,10 +218,12 @@ fn columns(core: &Core, task: &Task, first: (i64, i64), count: u32) -> Vec<(i64,
 
 /// Runs on the owner of the chunk that was asked for.
 fn look(core: &Arc<Core>, ctx: &Ctx<'_>, job: Job, first: (i64, i64)) -> Result<()> {
-    if !wanted(core, &job) {
+    let task = &job.task;
+    // A chunk that was asked for is looked at even when nobody waits any more: a place in it
+    // is kept for the next player.
+    if !wanted(core, &job) && !(task.keep && task.biomes.is_empty()) {
         return Ok(());
     }
-    let task = &job.task;
     let settings = core.settings();
     let world = ctx.world(task.world.world.0);
     let (chunk_x, chunk_z) = (chunk(first.0), chunk(first.1));
@@ -274,9 +276,9 @@ fn look(core: &Arc<Core>, ctx: &Ctx<'_>, job: Job, first: (i64, i64)) -> Result<
             y,
             z,
         };
-        if has_biome(ctx, task, spot)?
-            && (!settings.teleport.respect_protection || free(player, spot))
-        {
+        // For a player who no longer waits, protection is asked when the place is used.
+        let asks = settings.teleport.respect_protection && wanted(core, &job);
+        if has_biome(ctx, task, spot)? && (!asks || free(player, spot)) {
             deliver(core, &job, spot);
             return Ok(());
         }

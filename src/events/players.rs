@@ -1,13 +1,13 @@
 //! Joining, leaving, dying and the client's language.
 
+use soulshale_plugin::abi::events::respawn_reason;
 use soulshale_plugin::{Concurrent, Load, OfflinePlayer, Priority, Result, Uuid, World, event};
 
 use crate::SoulRtp;
 use crate::core::{Core, lock};
+use crate::game::arrive;
 use crate::game::plan;
-use crate::game::refill;
 use crate::game::request::{self, Request};
-use crate::game::session;
 use crate::game::worlds;
 
 /// A moment for the client to load before it is sent on.
@@ -66,18 +66,34 @@ pub fn register(load: &mut Load<SoulRtp, Concurrent>) -> Result<()> {
         .priority(Priority::MONITOR)
         .handle(|this, _, e| {
             let player = e.player().to_u128();
-            session::end(&this.core, e.player());
+            arrive::interrupt(&this.core, e.player());
             lock(&this.core.shields).remove(&player);
             lock(&this.core.locales).remove(&player);
             lock(&this.core.menus).remove(&player);
             Ok(())
         })?;
     load.on::<event::PlayerDeath>().handle(|this, _, e| {
-        session::end(&this.core, e.player());
+        arrive::interrupt(&this.core, e.player());
         Ok(())
     })?;
-    load.on::<event::PlayerRespawn>()
-        .handle(|this, _, e| respawn(&this.core, e.player(), e.to().world))?;
+    // Coming back from the End is a respawn too, but nobody died.
+    load.on::<event::PlayerRespawnLocation>()
+        .handle(|this, _, e| {
+            let mut returning = lock(&this.core.returning);
+            let player = e.player().to_u128();
+            if e.reason() == respawn_reason::END_PORTAL {
+                returning.insert(player);
+            } else {
+                returning.remove(&player);
+            }
+            Ok(())
+        })?;
+    load.on::<event::PlayerRespawn>().handle(|this, _, e| {
+        if lock(&this.core.returning).remove(&e.player().to_u128()) {
+            return Ok(());
+        }
+        respawn(&this.core, e.player(), e.to().world)
+    })?;
     load.on::<event::PlayerClientOptions>()
         .handle(|this, _, e| {
             language(&this.core, e.player(), e.locale());
@@ -88,8 +104,5 @@ pub fn register(load: &mut Load<SoulRtp, Concurrent>) -> Result<()> {
             language(&this.core, e.player(), e.locale());
             Ok(())
         })?;
-    // A world loaded later gets places found ahead of time too.
-    load.on::<event::WorldLoad>()
-        .handle(|this, _, _| refill::want_all(&this.core, 20))?;
     Ok(())
 }

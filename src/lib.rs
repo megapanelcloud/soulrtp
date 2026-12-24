@@ -61,11 +61,11 @@ impl ConcurrentPlugin for SoulRtp {
     }
 
     fn enable(&self, _: &Ctx<'_>) -> Result<()> {
-        game::refill::want_all(&self.core, 1)?;
         game::refill::start(&self.core)
     }
 
     fn disable(&self, _: &Ctx<'_>) -> Result<()> {
+        game::arrive::settle_all(&self.core);
         self.core.write_now();
         Ok(())
     }

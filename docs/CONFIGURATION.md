@@ -14,7 +14,7 @@ restart.
 | `attempts` | `16` | Chunks looked at for one request before it gives up |
 | `columns-per-chunk` | `12` | Columns looked at in each of those chunks |
 | `concurrent` | `4` | Searches running at once over all players |
-| `prepared` | `3` | Places found ahead of time per region while players are online, `0` turns it off |
+| `prepared` | `3` | Places found ahead of time per region `/rtp` was used for, while players are online; `0` turns it off |
 | `blacklist` | water, leaves, bedrock, kelp, barrier | Blocks nobody lands on or in; `*` at the start or end matches any ending or beginning |
 
 Lava, fire, cactus, magma, powder snow and other harmful blocks are always excluded.
@@ -24,8 +24,8 @@ Lava, fire, cactus, magma, powder snow and other harmful blocks are always exclu
 | Key | Default | Meaning |
 |---|---|---|
 | `warmup` | `5` | Seconds to stand still, `0` teleports at once |
-| `cancel-on-move` | `true` | Leaving the block calls it off |
-| `cancel-on-damage` | `true` | Damage calls it off |
+| `cancel-on-move` | `true` | Leaving the block calls it off, during the warmup and the search after it |
+| `cancel-on-damage` | `true` | Damage calls it off, during the warmup and the search after it |
 | `protection-seconds` | `5` | Seconds without damage after arriving |
 | `hunger` | `0` | Food points a teleport costs |
 | `respect-protection` | `true` | Skip places a protection plugin guards |
@@ -38,8 +38,11 @@ Lava, fire, cactus, magma, powder snow and other harmful blocks are always exclu
 | `limit.uses` | `0` | Teleports per window, `0` is no limit |
 | `limit.window-seconds` | `86400` | Length of the window, `0` makes it a limit for life |
 | `limit.per-world` | `false` | Counted per world |
+| `cooldown.after-failure` | `10` | Seconds to wait after a teleport was called off or did not happen, `0` is no wait |
 
-Cooldown and limit count only for a teleport that happened.
+Cooldown and limit count only for a teleport that happened. The short wait of `after-failure`
+keeps players from making the server generate chunks again and again;
+`soulrtp.bypass.cooldown` skips it.
 
 ## `[effects]` and `[style]`
 
@@ -65,7 +68,14 @@ The texts are in `plugins/soulrtp/lang/`.
 
 ## `[world-filter]`
 
-`whitelist = false` turns the listed `worlds` off, `true` turns only them on.
+| Key | Default | Meaning |
+|---|---|---|
+| `whitelist` | `true` | `true`: only the listed worlds are on; `false`: every world except the listed ones |
+| `worlds` | the default overworld, Nether and End | World names or dimension keys |
+
+**Careful:** with `whitelist = false`, players can teleport into every loaded world that is not
+listed, also creative, minigame or staff worlds. Version 0.1.0 wrote this setting; an existing
+file is not changed by an update. If the whole table is missing, the default above counts.
 
 ## Areas: `[defaults]` and `[worlds.<world>]`
 

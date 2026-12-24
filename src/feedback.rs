@@ -98,13 +98,13 @@ pub fn countdown(core: &Core, player: Uuid, seconds: u64) {
 }
 
 /// While a place is searched; `step` counts the frames.
-pub fn searching(core: &Core, player: Uuid, step: u64, waiting: bool) {
+pub fn searching(core: &Core, player: Uuid, step: u64, waiting: bool, still: bool) {
     let colors = Colors::of(&core.settings().style);
     let show = show(player);
-    let key = if waiting {
-        "teleport.queued"
-    } else {
-        "teleport.searching"
+    let key = match (waiting, still) {
+        (true, _) => "teleport.queued",
+        (false, true) => "teleport.searching-still",
+        (false, false) => "teleport.searching",
     };
     let dots = ["·  ", "·· ", "···"];
     let dot = dots

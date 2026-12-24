@@ -1,6 +1,6 @@
 //! `/rtp player <player> [world] [options and flags]`: send someone else.
 
-use soulshale_plugin::{ArgType, Ctx, Invocation, Player, Result, SuggestRequest, Uuid};
+use soulshale_plugin::{ArgType, Ctx, Invocation, Player, Result, Sender, SuggestRequest, Uuid};
 
 use super::{Node, argument, literal, matching, online_names, player_of};
 use crate::SoulRtp;
@@ -30,6 +30,10 @@ pub fn add(root: Node) -> Node {
     )
 }
 
+fn may_override(sender: Uuid) -> bool {
+    has(sender, "soulrtp.player.override")
+}
+
 fn send(this: &SoulRtp, _: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
     let sender = player_of(inv);
     let name = inv.string("player").unwrap_or_default();
@@ -45,7 +49,7 @@ fn send(this: &SoulRtp, _: &Ctx<'_>, inv: &Invocation<'_>) -> Result<i32> {
             return Ok(0);
         }
     };
-    if !options.custom.is_empty() && sender.is_some_and(|p| !has(p, "soulrtp.player.override")) {
+    if options.overrides() && sender.is_some_and(|p| !may_override(p)) {
         tell(&this.core, sender, "error.no-override-permission", &[]);
         return Ok(0);
     }
@@ -73,6 +77,9 @@ fn world_names(this: &SoulRtp, _: &Ctx<'_>, request: &SuggestRequest<'_>) -> Res
 }
 
 fn option_names(_: &SoulRtp, _: &Ctx<'_>, request: &SuggestRequest<'_>) -> Result<Vec<String>> {
+    if matches!(request.sender(), Sender::Player(player) if !may_override(player)) {
+        return Ok(Vec::new());
+    }
     let typed = request.remaining();
     let cut = typed.rfind(' ').map_or(0, |i| i + 1);
     let (before, last) = typed.split_at_checked(cut).unwrap_or(("", typed));

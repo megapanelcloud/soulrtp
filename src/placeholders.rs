@@ -49,7 +49,8 @@ fn answer(core: &Core, player: Option<Uuid>, params: &str) -> Option<String> {
     let settings = core.settings();
     let cooldown = || {
         let scope = scope(core, settings.cooldown.per_world, player, world)?;
-        Some(usage(core, player, &scope).cooldown_left(now()))
+        let pause = lock(&core.pauses).left(player.to_u128(), now());
+        Some(usage(core, player, &scope).cooldown_left(now()).max(pause))
     };
     let limit = || {
         let scope = scope(core, settings.limit.per_world, player, world)?;

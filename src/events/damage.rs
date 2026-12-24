@@ -1,4 +1,4 @@
-//! Damage calls off a warmup, and there is none right after arriving.
+//! Damage calls off a teleport that waits, and there is none right after arriving.
 
 use soulshale_plugin::{Concurrent, Event, Load, Result, event};
 use std::sync::atomic::Ordering;
@@ -13,7 +13,7 @@ pub fn register(load: &mut Load<SoulRtp, Concurrent>) -> Result<()> {
             let core = &this.core;
             if core.is_shielded(e.entity()) {
                 e.cancel();
-            } else if core.warming.load(Ordering::Relaxed) > 0
+            } else if core.still.load(Ordering::Relaxed) > 0
                 && core.settings().teleport.cancel_on_damage
             {
                 session::call_off(core, e.entity(), "error.hurt");

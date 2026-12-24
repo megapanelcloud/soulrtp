@@ -40,6 +40,13 @@ pub struct Options {
     pub custom: Custom,
 }
 
+impl Options {
+    /// Whether any option is given: each needs `soulrtp.player.override`.
+    pub fn overrides(&self) -> bool {
+        !self.custom.is_empty() || self.flags != Flags::default()
+    }
+}
+
 fn number(value: &str, low: i64, name: &str) -> Result<i64, String> {
     value
         .parse()
@@ -162,6 +169,14 @@ pub fn parse<'a>(words: impl IntoIterator<Item = &'a str>) -> Result<Options, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_option_needs_the_override_permission() {
+        assert!(!Options::default().overrides());
+        for word in FLAG_NAMES.into_iter().chain(["rad=500", "shape=circle"]) {
+            assert!(parse([word].into_iter()).unwrap().overrides(), "{word}");
+        }
+    }
 
     #[test]
     fn options_and_flags_mix() {
