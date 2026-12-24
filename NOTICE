@@ -1,0 +1,8 @@
+SoulRTP
+
+A native Soulshale rebuild of BetterRTP by SuperRonanCraft
+(https://github.com/RonanPlugins/BetterRTP, MIT License, version 3.7.7).
+The behaviour, commands and settings follow BetterRTP; the code was written anew.
+SoulRTP is not affiliated with or endorsed by the authors of BetterRTP.
+
+The MegaPanel name and logo (docs/images/icon.png) are not covered by the MIT license.
