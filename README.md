@@ -37,10 +37,6 @@ SoulRTP is a native rebuild of [BetterRTP](https://github.com/RonanPlugins/Bette
 |---|---|
 | ![Called off](docs/images/cancelled.png) | ![Help](docs/images/help.png) |
 
-<sub>Screenshots of the plugin on a test server, taken with
-[minecraft-web-client](https://github.com/zardoy/minecraft-web-client), a rebuild of the Minecraft
-client; the original client can look slightly different.</sub>
-
 ## Installation
 
 Needs Soulshale `v0.1.0-beta.38+mc26.4.1` or newer.
