@@ -1,0 +1,6 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulRTP"
+description = "Players teleport to a random safe place in the wilderness with one command. A native rebuild of BetterRTP."
+image = "docs/images/icon.png"
+category = "utilities"

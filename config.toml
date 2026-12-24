@@ -1,0 +1,132 @@
+# SoulRTP: random teleport into the wilderness.
+# /rtp reload reads this file again. All keys are explained in docs/CONFIGURATION.md.
+config-version = 1
+
+[search]
+# Chunks looked at for one request before it gives up.
+attempts = 16
+# Columns looked at in each of those chunks.
+columns-per-chunk = 12
+# Places searched at the same time, over all players. Lower is easier on the server.
+concurrent = 4
+# Places found ahead of time for each world in use (0 turns it off).
+prepared = 3
+# Blocks nobody lands on or in. "*_leaves" means every id with that ending.
+# Lava, fire, cactus, magma, powder snow and other harmful blocks are always excluded.
+blacklist = ["water", "*_leaves", "bedrock", "kelp", "kelp_plant", "barrier"]
+
+[teleport]
+# Seconds to stand still before the teleport (0: at once).
+warmup = 5
+cancel-on-move = true
+cancel-on-damage = true
+# Seconds without damage after arriving (0: none).
+protection-seconds = 5
+# Food points a teleport costs (20 is a full bar, 0: none).
+hunger = 0
+# Skip places where a protection plugin keeps the player from building.
+respect-protection = true
+
+[cooldown]
+per-world = false
+
+[limit]
+# Teleports per window for one player (0: no limit).
+uses = 0
+# Length of the window in seconds; 0 makes it a limit for life.
+window-seconds = 86400
+per-world = false
+
+[effects]
+titles = true
+action-bar = true
+sounds = true
+particles = true
+countdown-sound = "minecraft:block.note_block.hat"
+arrival-sound = "minecraft:entity.enderman.teleport"
+cancel-sound = "minecraft:block.note_block.bass"
+fail-sound = "minecraft:entity.villager.no"
+particle = "minecraft:portal"
+# Effects after arriving, as "effect:seconds:level", for example "blindness:2:1".
+potions = []
+
+[style]
+# Colors of the messages: a name (gold, aqua, ...) or "#rrggbb".
+primary = "#f2b134"
+text = "gray"
+value = "white"
+error = "#ff6b6b"
+
+[first-join]
+# Send new players into the wild when they join for the first time.
+enabled = false
+world = "world"
+# Make that place their respawn point.
+set-respawn = false
+
+[signs]
+enabled = true
+# A sign with this first line becomes a teleport sign (needs soulrtp.sign to create).
+title = "[RTP]"
+# The colour of the title line: dark reads best on wood.
+color = "#8a5300"
+
+[menu]
+# Open the world menu on a plain /rtp instead of teleporting.
+open-on-rtp = false
+# Item shown for a world, by world name.
+[menu.icons]
+world = "minecraft:grass_block"
+world_nether = "minecraft:netherrack"
+world_the_end = "minecraft:end_stone"
+
+[world-filter]
+# false: the listed worlds are off; true: only the listed worlds are on.
+whitelist = false
+worlds = []
+
+# What counts in every world, unless a table below says otherwise.
+[defaults]
+shape = "square"        # square, circle or rectangle
+center-x = 0
+center-z = 0
+min-radius = 100
+max-radius = 3000
+min-y = -64
+max-y = 320
+world-border = false    # true: around the world border's center, at most to its edge
+search = "auto"         # auto, surface or cave (under a ceiling, as in the Nether)
+biomes = []             # for example ["plains", "forest"]
+price = 0.0             # needs an economy plugin
+cooldown = 600          # seconds
+rtp-on-death = false
+
+# One table per world, with any of the keys of [defaults].
+[worlds.world_the_end]
+min-radius = 1000
+max-radius = 3000
+
+# Teleports asked for in one world that go to another.
+[redirects]
+# creative = "world"
+
+# Other rules for players with soulrtp.group.<name>. The lowest priority number wins.
+# [groups.vip]
+# priority = 0
+# [groups.vip.worlds.world]
+# max-radius = 10000
+# cooldown = 60
+
+# Named regions for /rtp location <name>.
+# [locations.plains]
+# world = "world"
+# [locations.plains.area]
+# center-x = 5000
+# center-z = 5000
+# max-radius = 500
+
+[location-settings]
+# Choose a location of the player's world on a plain /rtp, when there is one.
+use-on-rtp = false
+# Require soulrtp.location.<name> for each location.
+require-permission = false
