@@ -221,8 +221,9 @@ pub fn open(core: &Arc<Core>, player: Uuid, page: usize) -> Result<()> {
     let core = Arc::clone(core);
     scheduler::run_on(Owner::of_entity(player), 0, move |ctx| {
         let (menu, opened) = build(&core, player, page)?;
-        lock(&core.menus).insert(player.to_u128(), opened);
+        // Opening closes a page already open, which forgets it: remember the new one after that.
         ctx.player(player).open(&menu)?;
+        lock(&core.menus).insert(player.to_u128(), opened);
         Ok(())
     })?;
     Ok(())
@@ -243,6 +244,18 @@ fn press(core: &Arc<Core>, ctx: &Ctx<'_>, player: Uuid, pressed: Button) -> Resu
                 ..Wish::default()
             };
             request::start(core, ctx, Request::own(player, wish))
+        }
+    }
+}
+
+/// Closes every menu still open, before nothing guards them any more: their items would be free
+/// to take.
+pub fn close_all(core: &Core, ctx: &Ctx<'_>) {
+    // No lock is held while the server is called.
+    let viewers: Vec<u128> = lock(&core.menus).drain().map(|(id, _)| id).collect();
+    for id in viewers {
+        if let Err(e) = ctx.player(Uuid::from_u128(id)).close_menu() {
+            soulshale_plugin::warn!("could not close a world menu: {e}");
         }
     }
 }
@@ -274,9 +287,12 @@ pub fn register(load: &mut Load<SoulRtp, Concurrent>) -> Result<()> {
         }
         Ok(())
     })?;
-    load.on::<event::InventoryClose>().handle(|this, _, e| {
-        lock(&this.core.menus).remove(&e.player().to_u128());
-        Ok(())
-    })?;
+    // Turning a page and `close_all` close a menu from inside this plugin's own call.
+    load.on::<event::InventoryClose>()
+        .nested()
+        .handle(|this, _, e| {
+            lock(&this.core.menus).remove(&e.player().to_u128());
+            Ok(())
+        })?;
     Ok(())
 }

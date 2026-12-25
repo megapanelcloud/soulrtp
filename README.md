@@ -45,7 +45,8 @@ Needs Soulshale `v0.1.0-beta.38+mc26.4.1` or newer.
 2. Put it into the server's `plugins/` folder and restart.
 3. `plugins/soulrtp/config.toml` is written on the first start. Change it and run `/rtp reload`.
 
-The package holds a library for x86_64 Linux. For other systems build it yourself (see below).
+The package holds a library for x86_64 Linux (glibc 2.28 or newer). For other systems build it
+yourself (see below).
 
 ## Commands
 
@@ -161,6 +162,9 @@ of the tick time of those rounds went into generating and sending the new chunks
 cargo build --release
 scripts/package.sh   # dist/soulrtp-<version>.soul and SHA256SUMS
 ```
+
+With [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) installed, the Linux package
+is built for glibc 2.28.
 
 Tests: `cargo test`.
 

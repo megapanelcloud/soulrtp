@@ -64,7 +64,8 @@ impl ConcurrentPlugin for SoulRtp {
         game::refill::start(&self.core)
     }
 
-    fn disable(&self, _: &Ctx<'_>) -> Result<()> {
+    fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
+        menus::worlds::close_all(&self.core, ctx);
         game::arrive::settle_all(&self.core);
         self.core.write_now();
         Ok(())

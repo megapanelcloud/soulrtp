@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+For this update, restart the server instead of reloading the plugin: a reload still turns off
+the old version, which leaves open world menus behind.
+
+- Reloading or turning off the plugin closes open world menus. Before, a menu stayed open with
+  nothing guarding it, so its icons could be taken as real items.
+- The Linux package also runs with glibc 2.28.
+
 ## 0.2.0
 
 Changed, please check when updating:
